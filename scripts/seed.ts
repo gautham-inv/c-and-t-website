@@ -700,18 +700,27 @@ async function pruneStaleProjects(
 async function wireServiceReferences(): Promise<void> {
   // service.byDivision[].division -> division reference (divisionScope object).
   for (const s of SERVICES) {
-    const byDivision = (
-      Object.keys(s.byDivision) as Array<keyof typeof s.byDivision>
-    ).map((divSlug) => {
+    const byDivision: Record<string, unknown>[] = [];
+    for (const divSlug of Object.keys(s.byDivision) as Array<
+      keyof typeof s.byDivision
+    >) {
       const scope = s.byDivision[divSlug]!;
-      return {
+      const row: Record<string, unknown> = {
         _type: "divisionScope",
         _key: key("ds"),
         division: ref(idDivision(divSlug)),
         subDisciplines: scope.subDisciplines,
         body: scope.body,
       };
-    });
+      // Only written when the division actually overrides the service wording.
+      if (scope.name) row.name = scope.name;
+      if (scope.blurb) row.blurb = scope.blurb;
+      if (scope.image) {
+        const image = await uploadImage(scope.image, scope.name ?? s.name);
+        if (image) row.image = image;
+      }
+      byDivision.push(row);
+    }
     tx.patch(idService(s.slug), (p) => p.set({ byDivision }));
   }
   console.log(`  ✓ wired service.byDivision`);

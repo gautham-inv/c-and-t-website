@@ -10,7 +10,7 @@ import {
   getPortfolio,
 } from "@/sanity/lib/data";
 import { INDUSTRIES } from "@/lib/industries";
-import type { Service } from "@/lib/services";
+import type { Service, ServiceScope } from "@/lib/services";
 
 // A slug outside generateStaticParams is a 404, not an error.
 //
@@ -89,7 +89,7 @@ export default async function DivisionPage({
       const scope = svc?.byDivision[division.slug];
       return svc && scope ? { svc, scope } : null;
     })
-    .filter((s): s is { svc: Service; scope: { subDisciplines: string[]; body: string } } => !!s);
+    .filter((s): s is { svc: Service; scope: ServiceScope } => !!s);
   const projects = portfolio.filter((p) => p.division === division.slug);
 
   return (

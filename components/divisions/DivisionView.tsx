@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import type { Division } from "@/lib/divisions";
-import type { Service } from "@/lib/services";
+import type { Service, ServiceScope } from "@/lib/services";
 import type { PortfolioCard } from "@/sanity/lib/data";
 import { ProjectCard } from "@/components/projects/ProjectCard";
 import { DivisionHero } from "@/components/divisions/DivisionHero";
@@ -40,7 +40,7 @@ export function DivisionView({
   division: Division;
   other?: Division;
   industries: DivisionIndustry[];
-  services: { svc: Service; scope: { subDisciplines: string[]; body: string } }[];
+  services: { svc: Service; scope: ServiceScope }[];
   projects: PortfolioCard[];
 }) {
   const frames = HERO_FRAMES[division.slug];
@@ -130,6 +130,9 @@ export function DivisionView({
 
         {services.map(({ svc, scope }, i) => {
           const flip = i % 2 === 1;
+          // A division may word the same offering differently — see ServiceScope.name.
+          const heading = scope.name ?? svc.name;
+          const art = scope.image ?? svc.image;
           return (
             <div
               key={svc.slug}
@@ -139,7 +142,7 @@ export function DivisionView({
               <div className="mx-auto grid max-w-[1600px] items-center gap-10 px-6 py-12 md:grid-cols-2 md:gap-16 md:px-10 md:py-16">
                 <div className={flip ? "md:order-2" : "md:order-1"}>
                   <h3 className="font-display text-2xl font-semibold leading-tight tracking-[-0.02em] md:text-3xl">
-                    {svc.name}
+                    {heading}
                   </h3>
                   <p className="mt-4 max-w-xl text-base leading-relaxed text-ink-dim md:text-lg">
                     {scope.body}
@@ -162,8 +165,8 @@ export function DivisionView({
                   }`}
                 >
                   <img
-                    src={svc.image}
-                    alt={svc.name}
+                    src={art}
+                    alt={heading}
                     loading="lazy"
                     className="absolute inset-0 h-full w-full object-cover"
                   />

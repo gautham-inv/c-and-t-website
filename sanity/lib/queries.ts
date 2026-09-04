@@ -17,7 +17,10 @@ export const allServicesQuery = groq`
     "byDivision": byDivision[]{
       "division": division->slug.current,
       subDisciplines,
-      body
+      body,
+      name,
+      blurb,
+      "image": coalesce(image.asset->url, image)
     }
   }
 `;

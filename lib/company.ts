@@ -150,7 +150,7 @@ export const LEADERSHIP: Leader[] = [
     name: "Ch. Laxman Babu",
     role: "Director",
     photo: "/leadership/laxman-babu.jpg",
-    bio: "Mechanical Engineering graduate with 35+ years across HVAC and MEP in India and the Middle East. Senior leadership roles at Voltas, Airmech WLL (Bahrain) and L&T, most recently VP Engineering at Yashoda Hospitals, Hyderabad. Founding secretary, ISHRAE Cochin Chapter; former treasurer, ASHRAE Bahrain Chapter; current member, FOCUS.",
+    bio: "Mechanical Engineering graduate with 35+ years of experience across HVAC and MEP in India and the Middle East. Held senior leadership roles at Voltas, Airmech WLL (Bahrain) and L&T, most recently VP Engineering at Yashoda Hospitals, Hyderabad. Has successfully run business operations, with strong techno-managerial and team management skills. Founding secretary, ISHRAE Cochin Chapter; former treasurer, ASHRAE Bahrain Chapter; current member, FOCUS.",
   },
   {
     name: "Sriram V. S.",

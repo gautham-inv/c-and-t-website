@@ -53,6 +53,28 @@ export const divisionScope = defineType({
       rows: 3,
       description: "How this service reads for this division.",
     }),
+    defineField({
+      name: "name",
+      title: "Heading override",
+      type: "string",
+      description:
+        "Optional. Card heading on this division's page when it words the offering differently from the service name. Leave blank to use the service name.",
+    }),
+    defineField({
+      name: "blurb",
+      title: "Blurb override",
+      type: "text",
+      rows: 2,
+      description: "Optional. Division-specific one-liner. Leave blank to use the service blurb.",
+    }),
+    defineField({
+      name: "image",
+      title: "Image override",
+      type: "image",
+      options: { hotspot: true },
+      fields: [{ name: "alt", type: "string", title: "Alt text" }],
+      description: "Optional. Card image on this division's page. Leave blank to use the service image.",
+    }),
   ],
   preview: {
     select: { title: "division.name", subtitle: "body" },

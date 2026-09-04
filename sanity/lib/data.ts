@@ -254,7 +254,14 @@ export function getInsightSlugs(): Promise<string[]> {
 // request and resolve individual entries in JS rather than round-tripping a
 // by-slug query per lookup.
 
-type ByDivisionRow = { division?: DivisionSlug; subDisciplines?: string[]; body?: string };
+type ByDivisionRow = {
+  division?: DivisionSlug;
+  subDisciplines?: string[];
+  body?: string;
+  name?: string;
+  blurb?: string;
+  image?: string;
+};
 
 export function getServices(): Promise<Service[]> {
   return withFallback(
@@ -274,7 +281,17 @@ export function getServices(): Promise<Service[]> {
         byDivision: Object.fromEntries(
           (r.byDivision ?? [])
             .filter((b): b is Required<ByDivisionRow> => !!b.division)
-            .map((b) => [b.division, { subDisciplines: b.subDisciplines ?? [], body: b.body ?? "" }]),
+            .map((b) => [
+              b.division,
+              {
+                subDisciplines: b.subDisciplines ?? [],
+                body: b.body ?? "",
+                // Absent in Sanity = no override; the service name/blurb stands.
+                ...(b.name ? { name: b.name } : {}),
+                ...(b.blurb ? { blurb: b.blurb } : {}),
+                ...(b.image ? { image: b.image } : {}),
+              },
+            ]),
         ) as Service["byDivision"],
       }));
     },

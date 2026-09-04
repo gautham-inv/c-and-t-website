@@ -21,6 +21,17 @@ export type ServiceScope = {
   subDisciplines: string[];
   /** How the service reads for this division. */
   body: string;
+  /** Division-specific card heading. The service `name` is what the shared
+   * surfaces use (/services, homepage accordion); a division that words the
+   * same offering differently — energy work says "3D Modelling & Digital
+   * Engineering" where buildings work says "BIM & 3D Modelling" — overrides it
+   * here rather than renaming it for everyone. Falls back to `name`. */
+  name?: string;
+  /** Division-specific one-liner, same rationale as `name`. Falls back to `blurb`. */
+  blurb?: string;
+  /** Division-specific card image (a `/public` path, uploaded at seed time like
+   * every other image). Falls back to the service `image`. */
+  image?: string;
 };
 
 export type Service = {
@@ -72,16 +83,29 @@ export const SERVICES: Service[] = [
         body: "Building services designed as one coordinated system, architecture and structure through HVAC, power, public health, fire, life safety, the full ELV suite, telecom and building management, sized for real loads across data centres, terminals and complex buildings.",
       },
       "oil-and-gas": {
+        image: "/services/architectural-and-engineering-design.jpg",
         subDisciplines: [
-          "Architectural",
-          "Structural",
-          "Electrical & Instrumentation",
-          "Plumbing & Piping",
-          "Fire Protection",
-          "Fire & Gas",
-          "SCADA",
+          "Piping Engineering (stress analysis, pipe support design, material specification)",
+          "Structural Engineering (onshore, offshore & marine)",
+          "Electrical Engineering",
+          "Instrumentation & Control Engineering",
+          "Telecommunications & ELV Systems",
+          "HVAC Engineering",
+          "Fire Protection & Loss Prevention Engineering",
+          "Fire & Gas Detection Systems Engineering",
+          "Safety & Risk Engineering",
+          "Pipeline Engineering",
+          "Marine Engineering",
+          "Front-End Engineering Design (FEED)",
+          "Asset Integrity & Life Extension Studies",
+          "Construction Engineering Support",
+          "Commissioning & Start-up Support",
+          "Drawing & Documentation Services",
+          "Independent Engineering & Peer Review",
+          "Value Engineering",
+          "Cost Consultancy & Commercial Services",
         ],
-        body: "Detailed engineering for refineries, LNG and offshore facilities, covering process-adjacent buildings, E&I, piping, fire & gas and SCADA taken to fabrication detail and international code.",
+        body: "The full discipline set for energy and marine assets, from FEED through detailed design: piping and pipelines, structural for onshore, offshore and marine, electrical, instrumentation and control, telecoms and ELV, HVAC, fire protection, fire & gas detection, safety and risk, and marine engineering — delivered to international code with construction, commissioning and asset-integrity support behind it.",
       },
     },
   },
@@ -102,13 +126,18 @@ export const SERVICES: Service[] = [
         body: "Federated Revit models spanning LOD 100 through LOD 500 give architecture, structure and services one coordinated source of truth. Every service route is clash-checked in Navisworks before it reaches site, so dense ceilings and plant rooms install right the first time.",
       },
       "oil-and-gas": {
+        name: "3D Modelling & Digital Engineering",
+        blurb: "Fabrication-ready plant models from LOD 100 to LOD 500.",
+        image: "/services/3d-modelling-digital-engineering.jpg",
         subDisciplines: [
           "LOD 100–500 modelling",
-          "Plant & piping models",
-          "Clash-free routing",
-          "As-builts",
+          "Plant, piping & equipment models",
+          "Structural & marine models",
+          "Clash detection & clash-free routing",
+          "Model-based quantity extraction",
+          "As-built & handover models",
         ],
-        body: "Fabrication- and construction-ready models across the full LOD range, up to LOD 500. Plant, piping and structure are modelled and clash-resolved, as delivered on Yamal LNG and the Duqm Refinery.",
+        body: "Fabrication- and construction-ready models across the full LOD range, up to LOD 500. Plant, piping, equipment and structure are modelled and clash-resolved in one federated model, so quantities come off the model and site gets geometry it can build to — as delivered on Yamal LNG and the Duqm Refinery.",
       },
     },
   },
@@ -153,13 +182,18 @@ export const SERVICES: Service[] = [
         body: "2D CAD drawings across the full project lifecycle: concept and schematic design drawings, GFC/IFC detail drawings, shop drawings and as-builts, drafted in AutoCAD to project and client standards.",
       },
       "oil-and-gas": {
+        name: "Drafting & CAD Services",
+        blurb: "Concept through as-built drawings, produced to client and project standards.",
+        image: "/services/cad-drafting.jpg",
         subDisciplines: [
           "Design drawings (concept / schematic)",
           "Detail drawings (GFC / IFC)",
-          "Shop drawings",
+          "Shop & fabrication drawings",
+          "Piping isometrics & support details",
           "As-built drawings",
+          "Drawing registers & revision control",
         ],
-        body: "CAD drafting for energy-sector projects: concept, GFC/IFC detail, shop and as-built drawings produced to project and client standards.",
+        body: "CAD drafting for energy-sector projects: concept, GFC/IFC detail, shop, fabrication and as-built drawings, plus isometrics and support details — produced to project and client standards, with drawing registers and revision control maintained across the job.",
       },
     },
   },
@@ -264,6 +298,26 @@ export const SERVICES: Service[] = [
     },
   },
   {
+    slug: "detailed-engineering",
+    name: "Detailed Engineering Design",
+    image: "/services/detailed-engineering-design.webp",
+    blurb: "FEED taken through to construction-issue engineering across every discipline.",
+    byDivision: {
+      "oil-and-gas": {
+        subDisciplines: [
+          "Design basis & specifications",
+          "Datasheets & material requisitions",
+          "Discipline calculations",
+          "Layouts, GA & installation drawings",
+          "P&ID, SLD & schematic development",
+          "Vendor document review",
+          "MTO & BOQ preparation",
+        ],
+        body: "The engineering that turns an approved concept into something a contractor can build: design basis and specifications, discipline calculations, datasheets, layouts, P&IDs and single-line diagrams, taken to construction issue with vendor documents reviewed and take-offs priced against the same model.",
+      },
+    },
+  },
+  {
     slug: "dpr",
     name: "Detailed Project Reports",
     image: "/services/detailed-engineering.jpg",
@@ -277,6 +331,20 @@ export const SERVICES: Service[] = [
           "Approval-ready reporting",
         ],
         body: "Detailed Project Reports for government-funded developments, covering feasibility, technical scope and cost estimation in the format public agencies need for approval.",
+      },
+      "oil-and-gas": {
+        name: "Detailed Project Reports (DPR)",
+        blurb: "Bankable reports covering feasibility, cost and execution strategy.",
+        image: "/services/ERD.png",
+        subDisciplines: [
+          "Technical feasibility",
+          "Concept design & design basis",
+          "CAPEX & OPEX estimation",
+          "Schedule & execution planning",
+          "Risk & regulatory review",
+          "Approval-ready report compilation",
+        ],
+        body: "Detailed Project Reports for energy and industrial developments — technical feasibility, concept design, CAPEX and OPEX estimates, execution schedule and regulatory review compiled into a single report an owner or lender can make a decision on.",
       },
     },
   },
@@ -295,12 +363,17 @@ export const SERVICES: Service[] = [
         body: "Independent monitoring of programme and progress across design and construction, surfacing risk early rather than at the next missed milestone.",
       },
       "oil-and-gas": {
+        name: "Project Management Office (PMO) Services",
+        blurb: "Independent programme monitoring, reporting and risk visibility.",
         subDisciplines: [
-          "Programme tracking",
-          "Progress reporting",
-          "Risk flagging",
+          "Programme tracking & baseline control",
+          "Progress reporting & dashboards",
+          "Cost & schedule monitoring",
+          "Interface management",
+          "Risk register & mitigation tracking",
+          "Document control",
         ],
-        body: "Independent programme monitoring across engineering and construction on energy-sector projects, keeping delivery risk visible before it becomes delay.",
+        body: "Independent programme monitoring across engineering and construction on energy-sector projects. Baseline, progress, cost, interfaces and risk are tracked in one reporting line, keeping delivery risk visible before it becomes delay.",
       },
     },
   },
@@ -320,12 +393,17 @@ export const SERVICES: Service[] = [
         body: "We manage delivery end to end, programme, site supervision, stakeholder coordination and risk, so the design intent survives contact with construction.",
       },
       "oil-and-gas": {
+        name: "Project Management Consultancy (PMC)",
+        blurb: "Delivery managed end to end, from award through commissioning.",
         subDisciplines: [
           "Programme control",
           "Contractor coordination",
+          "Site supervision",
+          "QA/QC oversight",
           "Risk & change management",
+          "Commissioning coordination",
         ],
-        body: "Project management support for energy-sector programmes, keeping contractors, programme and risk under one disciplined process through to completion.",
+        body: "Project management support for energy-sector programmes, keeping contractors, programme, quality and risk under one disciplined process — from award through construction supervision to commissioning and completion.",
       },
     },
   },
