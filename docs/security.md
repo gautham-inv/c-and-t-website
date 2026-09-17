@@ -16,18 +16,60 @@ weaker protection (the code degrades gracefully, it does not break).
 
 ## Which Cloudflare account holds this site
 
-**The `c-and-t` Pages project is NOT in the account `wrangler` logs into locally.**
-Verified: `wrangler whoami` resolves to *Innovin Prod*
-(`5bd963f7d8622e59a09819b68ace69bb`), and `wrangler pages project list` there
-returns six projects, none of them `c-and-t`. `wrangler pages secret list
---project-name=c-and-t` fails with "Project does not exist", yet
-`c-and-t.pages.dev` serves the live site — so the project lives in a different
-account, the one behind the `CLOUDFLARE_ACCOUNT_ID` GitHub Actions secret.
+Account: **`Candtengineers@gmail.com's Account`** (`5f391369ae934da50ae8835e87e65ddf`).
+Project `c-and-t`, serving `candtengineers.com`, `www.candtengineers.com` and
+`c-and-t-a7o.pages.dev`. Log in with `wrangler login` as that account before
+running anything below; an Innovin account will not see this project.
 
-Consequence: none of the wrangler commands below work until you either
-`wrangler login` to the account that owns `c-and-t`, or run them with
-`CLOUDFLARE_ACCOUNT_ID` and a scoped `CLOUDFLARE_API_TOKEN` for that account.
-Otherwise use the dashboard for that account.
+### Finding: an orphaned third-party deployment at c-and-t.pages.dev
+
+`c-and-t.pages.dev` is **not this project**. A Pages project named `c-and-t`
+would normally own that hostname; this one was assigned `c-and-t-a7o.pages.dev`,
+and the `-a7o` suffix is only appended when the plain name is already taken in
+another account. Confirmed by comparing the two:
+
+| | title | canonical |
+|---|---|---|
+| `c-and-t-a7o.pages.dev` (ours) | `… \| MEP, BIM & CFD \| Smart Engineering` | `https://www.candtengineers.com` |
+| `c-and-t.pages.dev` (**not ours**) | `… — Smart Engineering \| MEP · BIM · CFD` | **none** |
+
+So an older build of the C&T site is live on infrastructure outside the client's
+control, with a working `POST /api/enquiry` (it returns 400 "missing fields"
+rather than 500 "not set up", so it has a populated `RESEND_API_KEY`). It will
+never receive any fix in this repo, whoever owns it receives or can redirect
+enquiries submitted there, and with no canonical tag it also competes with
+production in search results.
+
+Action: find out who owns it — most likely a previous developer or an earlier
+Innovin account — and delete it. Until then it is the weakest point in the whole
+setup. `hostAllowed()` cannot help here: that code is not deployed there.
+
+### Finding: RESEND_API_KEY is stored in plaintext, not as a secret
+
+`wrangler pages secret list --project-name=c-and-t` returns an empty list, while
+`wrangler pages download config c-and-t` returns the live key under
+`[env.production.vars]`. Plaintext Pages variables are readable in the dashboard
+by anyone with account access and retrievable by anyone holding a read-capable
+API token — they are not encrypted at rest the way secrets are.
+
+Fix, in this order (the key has been sitting in plaintext, so migrating the same
+value forward preserves the exposure — rotate it):
+
+1. Resend dashboard → revoke the current key, create a new one with **sending
+   permission only**, scoped to the verified domain.
+2. Store the new one as a secret, which reads from stdin and echoes nothing:
+   ```bash
+   wrangler pages secret put RESEND_API_KEY --project-name=c-and-t
+   ```
+3. Pages → Settings → Environment variables → **delete** the plaintext
+   `RESEND_API_KEY` row, or the variable will keep shadowing the secret.
+
+`CONTACT_TO_EMAIL`, `HR_TO_EMAIL` and `CONTACT_FROM_EMAIL` are not secrets and
+are fine as plaintext variables.
+
+Note `CONTACT_FROM_EMAIL` is currently `noreply@innovin.win` — mail for C&T is
+being sent from an unrelated domain, which hurts deliverability and looks like
+spoofing to receiving filters. Move it to a verified `candtengineers.com` sender.
 
 ## Outstanding: 1. Turnstile secret
 
@@ -66,13 +108,13 @@ siteverify endpoint using Cloudflare's documented test secrets.
 
 Without this the per-IP limit is skipped and logged as a warning.
 
-1. Create the namespace **in the account that owns `c-and-t`**:
-   `wrangler kv namespace create ct-rate-limit`, or dashboard →
-   **Workers & Pages → KV → Create namespace**.
+1. **Done.** `ct-rate-limit` exists in the C&T account:
+   id `1bb4792788a241afa51b13409f0ef579`.
 
-   > Cleanup owed: a `ct-rate-limit` namespace
+   > Cleanup owed in the *other* account: an identical `ct-rate-limit`
    > (`47ccf4d3438845e481655c194253ca36`) was created in *Innovin Prod* before
-   > the account mismatch was spotted. It is empty and unused — delete it with
+   > the account mismatch was spotted. It is empty and unused. Log back into
+   > that account and run
    > `wrangler kv namespace delete --namespace-id=47ccf4d3438845e481655c194253ca36`.
 2. Bind it. There is no `wrangler pages binding` command, so this step is
    dashboard-only: Pages project `c-and-t` → **Settings → Functions → KV
