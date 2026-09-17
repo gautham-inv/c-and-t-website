@@ -1,5 +1,6 @@
 import {
   hostAllowed,
+  verifyTurnstile,
   sanitizeFilename, validateUpload, validEmail, safeUrl, field, subjectSafe,
   honeypotTripped, RESUME_EXTENSIONS, ENQUIRY_EXTENSIONS, MAX_UPLOAD_BYTES,
 } from "../server/security.js";
@@ -72,6 +73,36 @@ ok("per-commit preview BLOCKED",
    hostAllowed(req("https://abc123.c-and-t.pages.dev/api/enquiry"), {}) === false);
 ok("preview allowed when explicitly opted in",
    hostAllowed(req("https://c-and-t.pages.dev/api/enquiry"), { ALLOW_PREVIEW_FORMS: "1" }) === true);
+
+console.log("\n-- turnstile (live siteverify, Cloudflare test secrets) --");
+const tsReq = { url: "https://www.candtengineers.com/api/enquiry", headers: new Map([["CF-Connecting-IP","1.2.3.4"]]) };
+const tsForm = (t) => new Map([["cf-turnstile-response", t]]);
+
+// Cloudflare's documented ALWAYS-FAILS test secret.
+const BAD = "2x0000000000000000000000000000000AA";
+// Cloudflare's documented ALWAYS-PASSES test secret.
+const GOOD = "1x0000000000000000000000000000000AA";
+
+ok("no secret set -> skip (forms keep working)",
+   (await verifyTurnstile(tsForm("x"), tsReq, {}, "enquiry")) === "skip");
+ok("empty token rejected",
+   (await verifyTurnstile(tsForm(""), tsReq, {TURNSTILE_SECRET_KEY:GOOD}, "enquiry")) === false);
+ok("oversized token (>2048) rejected without a network call",
+   (await verifyTurnstile(tsForm("a".repeat(2049)), tsReq, {TURNSTILE_SECRET_KEY:GOOD}, "enquiry")) === false);
+ok("siteverify failure -> false",
+   (await verifyTurnstile(tsForm("dummy"), tsReq, {TURNSTILE_SECRET_KEY:BAD}, "enquiry")) === false);
+
+// The always-passes secret returns success:true with hostname "example.com"
+// and no action -> our hostname check must still reject it.
+ok("success:true but WRONG HOSTNAME -> rejected (token-replay defence)",
+   (await verifyTurnstile(tsForm("dummy"), tsReq, {TURNSTILE_SECRET_KEY:GOOD}, undefined)) === false);
+ok("same token accepted once hostname is allow-listed",
+   (await verifyTurnstile(tsForm("dummy"), tsReq,
+     {TURNSTILE_SECRET_KEY:GOOD, TURNSTILE_HOSTNAMES:"example.com"}, undefined)) === true);
+ok("...but rejected when the action doesn't match the form",
+   (await verifyTurnstile(tsForm("dummy"), tsReq,
+     {TURNSTILE_SECRET_KEY:GOOD, TURNSTILE_HOSTNAMES:"example.com"}, "enquiry")) === false);
+
 
 console.log(`\n${pass} passed, ${fail} failed\n`);
 process.exit(fail ? 1 : 0);

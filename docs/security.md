@@ -14,35 +14,69 @@ weaker protection (the code degrades gracefully, it does not break).
 
 ---
 
-## Outstanding: 1. Turnstile
+## Which Cloudflare account holds this site
 
-Without this the CAPTCHA check is skipped and logged as a warning.
+**The `c-and-t` Pages project is NOT in the account `wrangler` logs into locally.**
+Verified: `wrangler whoami` resolves to *Innovin Prod*
+(`5bd963f7d8622e59a09819b68ace69bb`), and `wrangler pages project list` there
+returns six projects, none of them `c-and-t`. `wrangler pages secret list
+--project-name=c-and-t` fails with "Project does not exist", yet
+`c-and-t.pages.dev` serves the live site — so the project lives in a different
+account, the one behind the `CLOUDFLARE_ACCOUNT_ID` GitHub Actions secret.
 
-1. Cloudflare dashboard → **Turnstile** → **Add widget**
-   - Name: `candtengineers-forms`
-   - Hostnames: `www.candtengineers.com`, `candtengineers.com` only. Do not add
-     `c-and-t.pages.dev` — preview hosts are refused outright by `hostAllowed()`
-     (step 4), so a widget there would be pointless.
-   - Widget mode: **Managed**
-2. Copy the **site key** and **secret key**.
-3. Pages project `c-and-t` → **Settings → Environment variables → Production**:
-   - `TURNSTILE_SECRET_KEY` = the secret key — set as **Secret**, not plaintext
-4. GitHub repo → **Settings → Secrets and variables → Actions → Variables**:
-   - `NEXT_PUBLIC_TURNSTILE_SITE_KEY` = the site key (public; it ships in the
-     bundle by design), then add it to the `Build` step env in
-     `.github/workflows/deploy.yml` alongside the other `NEXT_PUBLIC_*` vars.
+Consequence: none of the wrangler commands below work until you either
+`wrangler login` to the account that owns `c-and-t`, or run them with
+`CLOUDFLARE_ACCOUNT_ID` and a scoped `CLOUDFLARE_API_TOKEN` for that account.
+Otherwise use the dashboard for that account.
 
-Set both keys or neither. A site key with no secret shows visitors a widget that
-is never actually verified.
+## Outstanding: 1. Turnstile secret
+
+The widget already exists — sitekey `0x4AAAAAAE6FiYsaj6ZHbag2`, wired into
+`components/forms/FormSecurity.tsx`. Only the **secret key** is missing, and it
+must never be pasted into a chat, a file or a shell argument. `wrangler` prompts
+for it on stdin:
+
+```bash
+# Run this yourself; it prompts for the value and echoes nothing.
+wrangler pages secret put TURNSTILE_SECRET_KEY --project-name=c-and-t
+```
+
+Install wrangler globally (`npm i -g wrangler`) for this rather than using the
+project-local copy: a credential typed into a project-local executable is a
+credential handed to every transitive build dependency.
+
+Also confirm in the Turnstile dashboard that the widget's hostname list is
+exactly `www.candtengineers.com` and `candtengineers.com`. It must **not**
+include `c-and-t.pages.dev` — preview hosts are refused outright by
+`hostAllowed()`, and the Function additionally rejects any token whose
+`hostname` is not in `DEFAULT_TURNSTILE_HOSTNAMES` (`server/security.js`),
+overridable per-environment with `TURNSTILE_HOSTNAMES`.
+
+Verifying a token is not just `success === true`. The sitekey is public, so an
+attacker can embed the same widget on a page they control and replay the tokens
+real visitors solve there. `verifyTurnstile()` therefore also checks:
+
+- `hostname` — token was solved on one of our domains, not the attacker's page
+- `action` — `enquiry` tokens cannot be replayed against `/api/apply`
+
+Both are covered by `scripts/security-test.mjs`, which exercises the live
+siteverify endpoint using Cloudflare's documented test secrets.
 
 ## Outstanding: 2. Rate-limit KV namespace
 
 Without this the per-IP limit is skipped and logged as a warning.
 
-1. Cloudflare dashboard → **Workers & Pages → KV → Create namespace**, named
-   `ct-rate-limit`.
-2. Pages project `c-and-t` → **Settings → Functions → KV namespace bindings**,
-   for **Production** *and* **Preview**:
+1. Create the namespace **in the account that owns `c-and-t`**:
+   `wrangler kv namespace create ct-rate-limit`, or dashboard →
+   **Workers & Pages → KV → Create namespace**.
+
+   > Cleanup owed: a `ct-rate-limit` namespace
+   > (`47ccf4d3438845e481655c194253ca36`) was created in *Innovin Prod* before
+   > the account mismatch was spotted. It is empty and unused — delete it with
+   > `wrangler kv namespace delete --namespace-id=47ccf4d3438845e481655c194253ca36`.
+2. Bind it. There is no `wrangler pages binding` command, so this step is
+   dashboard-only: Pages project `c-and-t` → **Settings → Functions → KV
+   namespace bindings**, for **Production** *and* **Preview**:
    - Variable name: `RATE_LIMIT` (exact — `server/security.js` reads `env.RATE_LIMIT`)
    - Namespace: `ct-rate-limit`
 

@@ -98,40 +98,92 @@ export function honeypotTripped(form) {
 /* --------------------------------------------------------------- turnstile */
 
 /**
+ * Hostnames a Turnstile token is allowed to have been solved on. Overridable
+ * with TURNSTILE_HOSTNAMES (comma-separated) for a preview environment.
+ */
+const DEFAULT_TURNSTILE_HOSTNAMES = ["www.candtengineers.com", "candtengineers.com"];
+
+/** Cloudflare documents Turnstile tokens as at most 2048 characters. */
+const MAX_TURNSTILE_TOKEN = 2048;
+
+/**
  * Verifies a Cloudflare Turnstile token server-side.
  *
+ * `success: true` on its own is NOT sufficient, which is the part that is easy
+ * to get wrong. A token is only proof that *someone* solved *a* challenge for
+ * this sitekey — the sitekey is public, so an attacker can embed the same
+ * widget on a page they control, have real visitors (or a solving service)
+ * generate tokens, and replay them here. Two extra checks close that:
+ *
+ *   hostname — the token must have been solved on one of our own domains,
+ *              not on the attacker's page
+ *   action   — the token must come from the form it was minted for, so a
+ *              token from the enquiry widget cannot be replayed against the
+ *              job-application endpoint
+ *
  * Returns "skip" when TURNSTILE_SECRET_KEY is unset, so the forms keep working
- * between deploying this code and creating the widget. Set the secret to make
+ * between deploying this code and storing the secret. Set the secret to make
  * the check mandatory — until then the endpoint is only as strong as the rate
  * limit, so treat the unset state as temporary.
  */
-export async function verifyTurnstile(form, request, env) {
+export async function verifyTurnstile(form, request, env, expectedAction) {
   if (!env.TURNSTILE_SECRET_KEY) {
     console.warn("[security] TURNSTILE_SECRET_KEY unset — CAPTCHA check skipped");
     return "skip";
   }
 
   const token = String(form.get("cf-turnstile-response") ?? "");
-  if (!token) return false;
+  if (!token || token.length > MAX_TURNSTILE_TOKEN) return false;
 
-  const body = new FormData();
-  body.append("secret", env.TURNSTILE_SECRET_KEY);
-  body.append("response", token);
+  const expectedHostnames = new Set(
+    (env.TURNSTILE_HOSTNAMES || "")
+      .split(",")
+      .map((h) => h.trim())
+      .filter(Boolean),
+  );
+  if (expectedHostnames.size === 0) {
+    DEFAULT_TURNSTILE_HOSTNAMES.forEach((h) => expectedHostnames.add(h));
+  }
+
+  const body = new URLSearchParams({
+    secret: env.TURNSTILE_SECRET_KEY,
+    response: token,
+  });
   const ip = clientIp(request);
-  if (ip) body.append("remoteip", ip);
+  if (ip) body.set("remoteip", ip);
 
+  let out;
   try {
     const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
       method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      // Without a timeout a hung siteverify would hold the Worker open until
+      // the platform kills it, turning an outage into a cheap DoS lever.
+      signal: AbortSignal.timeout(10_000),
       body,
     });
-    const out = await res.json();
-    return out.success === true;
+    if (!res.ok) throw new Error(`siteverify ${res.status}`);
+    out = await res.json();
   } catch (err) {
     // Fail closed: a verification outage must not silently open the endpoint.
     console.error("[security] turnstile verify failed", err);
     return false;
   }
+
+  if (out.success !== true) {
+    console.warn("[security] turnstile rejected:", JSON.stringify(out["error-codes"] ?? []));
+    return false;
+  }
+  if (!expectedHostnames.has(out.hostname)) {
+    console.warn(`[security] turnstile hostname mismatch: ${out.hostname}`);
+    return false;
+  }
+  if (expectedAction && out.action !== expectedAction) {
+    console.warn(`[security] turnstile action mismatch: ${out.action} != ${expectedAction}`);
+    return false;
+  }
+
+  return true;
 }
 
 /* -------------------------------------------------------------- rate limit */

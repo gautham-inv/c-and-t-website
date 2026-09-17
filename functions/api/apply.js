@@ -18,6 +18,8 @@
  *   HR_TO_EMAIL           — inbox that should receive applications
  *   CONTACT_FROM_EMAIL    — optional, shared sender identity with enquiry.js
  *   TURNSTILE_SECRET_KEY  — secret; when unset the CAPTCHA check is skipped
+ *   TURNSTILE_HOSTNAMES   — optional, comma-separated; overrides the hostnames a
+ *                           Turnstile token is accepted from
  *   ALLOWED_ORIGINS       — optional, extra origins for preview deployments
  * Bindings:
  *   RATE_LIMIT            — KV namespace for per-IP limiting (optional)
@@ -69,7 +71,7 @@ export async function onRequestPost(context) {
     return json({ ok: true });
   }
 
-  if ((await verifyTurnstile(form, request, env)) === false) {
+  if ((await verifyTurnstile(form, request, env, "apply")) === false) {
     return reject("turnstile", 403, "Verification failed. Please reload and try again.");
   }
 

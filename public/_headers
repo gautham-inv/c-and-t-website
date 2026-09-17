@@ -39,8 +39,11 @@
   # Origins, and why each is present:
   #   googletagmanager / google-analytics  — components/analytics/GoogleAnalytics.tsx
   #   challenges.cloudflare.com            — Turnstile on the two public forms
+  #                                          (script-src for api.js, frame-src for
+  #                                          the challenge iframe, connect-src for
+  #                                          the widget's own XHRs)
   #   cdn.sanity.io                        — CMS-hosted imagery
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://cdn.sanity.io https://www.googletagmanager.com https://www.google-analytics.com; font-src 'self' data:; media-src 'self'; connect-src 'self' https://cdn.sanity.io https://*.api.sanity.io https://www.googletagmanager.com https://www.google-analytics.com https://*.analytics.google.com; frame-src https://challenges.cloudflare.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://cdn.sanity.io https://www.googletagmanager.com https://www.google-analytics.com; font-src 'self' data:; media-src 'self'; connect-src 'self' https://challenges.cloudflare.com https://cdn.sanity.io https://*.api.sanity.io https://www.googletagmanager.com https://www.google-analytics.com https://*.analytics.google.com; frame-src https://challenges.cloudflare.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
 
   # Stops MIME sniffing turning an uploaded/served asset into executable script.
   X-Content-Type-Options: nosniff

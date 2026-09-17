@@ -17,6 +17,8 @@
  *                           only delivers to the address on the Resend account
  *                           until a sending domain is verified.
  *   TURNSTILE_SECRET_KEY  — secret; when unset the CAPTCHA check is skipped
+ *   TURNSTILE_HOSTNAMES   — optional, comma-separated; overrides the hostnames a
+ *                           Turnstile token is accepted from
  *   ALLOWED_ORIGINS       — optional, extra origins for preview deployments
  * Bindings:
  *   RATE_LIMIT            — KV namespace for per-IP limiting (optional)
@@ -67,7 +69,7 @@ export async function onRequestPost(context) {
     return json({ ok: true });
   }
 
-  if ((await verifyTurnstile(form, request, env)) === false) {
+  if ((await verifyTurnstile(form, request, env, "enquiry")) === false) {
     return reject("turnstile", 403, "Verification failed. Please reload and try again.");
   }
 

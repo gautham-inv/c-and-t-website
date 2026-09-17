@@ -432,7 +432,7 @@ export function EnquiryModal() {
                 </div>
 
                 <Honeypot />
-                <Turnstile onReady={(reset) => (resetCaptcha.current = reset)} />
+                <Turnstile action="enquiry" onReady={(reset) => (resetCaptcha.current = reset)} />
 
                 {errors.form && (
                   <p className="text-sm text-red-600">{errors.form}</p>

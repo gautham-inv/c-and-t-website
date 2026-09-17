@@ -9,7 +9,16 @@ import { useEffect, useRef } from "react";
  * Function checks, so bypassing them client-side achieves nothing.
  */
 
-const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+/**
+ * The Turnstile sitekey is PUBLIC — it is rendered into the widget markup on
+ * every page, so there is nothing to protect. The literal fallback mirrors the
+ * pattern in sanity/env.ts and guarantees the widget renders even if the CI
+ * variable is missing; the env var still wins, so a preview environment can
+ * point at a different widget. The matching SECRET key is never in this repo:
+ * it lives only in the Pages project (see docs/security.md).
+ */
+const SITE_KEY =
+  process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAAE6FiYsaj6ZHbag2";
 const SCRIPT_SRC =
   "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 
@@ -59,7 +68,18 @@ export function Honeypot() {
  * submissions: we need a widget id to reset, since each token is single-use and
  * a second submit with a spent token is refused server-side.
  */
-export function Turnstile({ onReady }: { onReady?: (reset: () => void) => void }) {
+export function Turnstile({
+  action,
+  onReady,
+}: {
+  /**
+   * Names the form this widget belongs to. The Function checks it against the
+   * `action` siteverify returns, so a token minted by the enquiry widget can't
+   * be replayed against the job-application endpoint.
+   */
+  action: string;
+  onReady?: (reset: () => void) => void;
+}) {
   const holder = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | null>(null);
 
@@ -72,6 +92,7 @@ export function Turnstile({ onReady }: { onReady?: (reset: () => void) => void }
       if (cancelled || !window.turnstile || widgetId.current) return;
       widgetId.current = window.turnstile.render(el, {
         sitekey: SITE_KEY,
+        action,
         theme: "light",
         size: "flexible",
       });
@@ -98,7 +119,7 @@ export function Turnstile({ onReady }: { onReady?: (reset: () => void) => void }
       if (widgetId.current) window.turnstile?.remove(widgetId.current);
       widgetId.current = null;
     };
-  }, [onReady]);
+  }, [action, onReady]);
 
   if (!SITE_KEY) return null;
   return <div ref={holder} className="mt-5" />;
