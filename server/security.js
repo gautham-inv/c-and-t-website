@@ -63,6 +63,26 @@ export function originAllowed(request, env) {
   return allowed.has(origin);
 }
 
+/**
+ * Refuses form submissions addressed to a Cloudflare Pages preview host.
+ *
+ * Every Pages deployment stays reachable forever at c-and-t.pages.dev and at a
+ * per-commit <sha>.c-and-t.pages.dev, each running this same Function with the
+ * same production secrets. That makes a preview host a complete bypass of any
+ * WAF or rate-limiting rule scoped to candtengineers.com: an attacker who is
+ * blocked on the apex domain simply re-sends the request to the .pages.dev
+ * name and gets the same email sent on the same Resend quota.
+ *
+ * Blocking at the Function is the backstop, not the fix — the preview site is
+ * still readable. Put Cloudflare Access in front of preview deployments to
+ * close it properly (docs/security.md). Set ALLOW_PREVIEW_FORMS=1 on a preview
+ * environment when you genuinely need to exercise the form there.
+ */
+export function hostAllowed(request, env) {
+  if (env.ALLOW_PREVIEW_FORMS === "1") return true;
+  return !new URL(request.url).hostname.endsWith(".pages.dev");
+}
+
 /* ---------------------------------------------------------------- honeypot */
 
 /**

@@ -1,4 +1,5 @@
 import {
+  hostAllowed,
   sanitizeFilename, validateUpload, validEmail, safeUrl, field, subjectSafe,
   honeypotTripped, RESUME_EXTENSIONS, ENQUIRY_EXTENSIONS, MAX_UPLOAD_BYTES,
 } from "../server/security.js";
@@ -60,6 +61,17 @@ const f = new Map([["message", "hi\r\nthere"], ["website", "spam"]]);
 ok("field strips control chars", !/[\r\n]/.test(field(f, "message", 100)));
 ok("honeypot trips when filled", honeypotTripped(f) === true);
 ok("honeypot passes when empty", honeypotTripped(new Map([["website", ""]])) === false);
+
+console.log("\n-- preview-host bypass (WAF rules scoped to the apex domain) --");
+const req = (url) => ({ url, headers: new Map() });
+ok("production host allowed",
+   hostAllowed(req("https://www.candtengineers.com/api/enquiry"), {}) === true);
+ok("c-and-t.pages.dev BLOCKED",
+   hostAllowed(req("https://c-and-t.pages.dev/api/enquiry"), {}) === false);
+ok("per-commit preview BLOCKED",
+   hostAllowed(req("https://abc123.c-and-t.pages.dev/api/enquiry"), {}) === false);
+ok("preview allowed when explicitly opted in",
+   hostAllowed(req("https://c-and-t.pages.dev/api/enquiry"), { ALLOW_PREVIEW_FORMS: "1" }) === true);
 
 console.log(`\n${pass} passed, ${fail} failed\n`);
 process.exit(fail ? 1 : 0);

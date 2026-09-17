@@ -29,6 +29,7 @@ import {
   escapeHtml,
   field,
   honeypotTripped,
+  hostAllowed,
   json,
   originAllowed,
   rateLimit,
@@ -48,6 +49,9 @@ export async function onRequestPost(context) {
     return json({ error: "Form isn't set up yet." }, 500);
   }
 
+  // Preview hosts run this same code with the same secrets, so they bypass any
+  // WAF rule scoped to the apex domain. See hostAllowed().
+  if (!hostAllowed(request, env)) return reject("preview-host", 403);
   if (!originAllowed(request, env)) return reject("origin", 403);
 
   let form;
