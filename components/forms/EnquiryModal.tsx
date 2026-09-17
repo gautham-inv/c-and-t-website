@@ -6,6 +6,7 @@ import { ENQUIRY_EVENT } from "@/lib/enquiry";
 import { getLenis } from "@/lib/lenis";
 import { DIVISIONS } from "@/lib/divisions";
 import { SERVICES } from "@/lib/services";
+import { Honeypot, Turnstile } from "./FormSecurity";
 
 /**
  * "Get in touch" project-enquiry modal — global, mounted once in the root
@@ -40,10 +41,14 @@ const DIVISION_OPTIONS: DivisionOption[] = [
   { slug: "unsure", name: "Not sure yet", services: [] },
 ];
 
-// Word · Excel · PowerPoint · PDF · Images · Videos · Audio
+// Mirrors ENQUIRY_EXTENSIONS / MAX_UPLOAD_BYTES in server/security.js. These
+// are UX niceties only — the Function re-checks the extension AND the magic
+// bytes, because `accept` and the filename are both client-controlled. Video
+// and audio were dropped: they were never needed for a drawing set and only
+// widened what could be mailed to staff.
 const ACCEPT =
-  ".doc,.docx,.xls,.xlsx,.ppt,.pptx,.pdf,image/*,video/*,audio/*";
-const MAX_BYTES = 100 * 1024 * 1024; // 100 MB
+  ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.png,.jpg,.jpeg,.gif,.webp,.zip";
+const MAX_BYTES = 10 * 1024 * 1024; // 10 MB
 
 type Errors = Partial<Record<string, string>>;
 
@@ -57,6 +62,8 @@ export function EnquiryModal() {
   const [sent, setSent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [divisionSlug, setDivisionSlug] = useState("");
+  // Each Turnstile token is single-use; reset after a submit or the next one fails.
+  const resetCaptcha = useRef<(() => void) | null>(null);
   const [services, setServices] = useState<string[]>([]);
   const [file, setFile] = useState<File | null>(null);
 
@@ -139,8 +146,10 @@ export function EnquiryModal() {
       setDivisionSlug("");
       setServices([]);
       setFile(null);
+      resetCaptcha.current?.();
       setSent(true);
     } catch {
+      resetCaptcha.current?.();
       setErrors({ form: "Something went wrong. Email us directly instead." });
     } finally {
       setSubmitting(false);
@@ -414,13 +423,16 @@ export function EnquiryModal() {
                     )}
                   </button>
                   <p className="mt-1.5 text-[0.7rem] text-ink-dim/80">
-                    Max 1 file · 100 MB · Word, Excel, PowerPoint, PDF, images,
-                    video or audio.
+                    Max 1 file · 10 MB · PDF, Word, Excel, PowerPoint, images or
+                    ZIP.
                   </p>
                   {errors.file && (
                     <p className="mt-1.5 text-xs text-red-600">{errors.file}</p>
                   )}
                 </div>
+
+                <Honeypot />
+                <Turnstile onReady={(reset) => (resetCaptcha.current = reset)} />
 
                 {errors.form && (
                   <p className="text-sm text-red-600">{errors.form}</p>

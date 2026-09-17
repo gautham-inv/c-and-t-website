@@ -5,57 +5,93 @@
  *
  * Sends the application as an email via Resend (https://resend.com), same
  * approach as functions/api/enquiry.js but routed to HR instead of sales.
- * Required environment (Pages project → Settings → Environment variables):
- *   RESEND_API_KEY     — secret, shared with enquiry.js
- *   HR_TO_EMAIL         — inbox that should receive applications
- *   CONTACT_FROM_EMAIL — optional, shared sender identity with enquiry.js;
- *                         defaults to Resend's shared sandbox sender, which
- *                         only delivers to the address on the Resend account
- *                         until a sending domain is verified.
+ *
+ * This endpoint is unauthenticated and reachable by anyone on the internet.
+ * Every abuse control lives in ../../server/security.js — read that file's
+ * header before changing anything here. The resume upload makes this the
+ * higher-risk of the two forms: it is a direct path for an attacker-supplied
+ * file to land in an HR inbox, so the extension allowlist is documents only
+ * and the bytes are checked against the claimed type.
+ *
+ * Environment (Pages project → Settings → Environment variables):
+ *   RESEND_API_KEY        — secret, shared with enquiry.js
+ *   HR_TO_EMAIL           — inbox that should receive applications
+ *   CONTACT_FROM_EMAIL    — optional, shared sender identity with enquiry.js
+ *   TURNSTILE_SECRET_KEY  — secret; when unset the CAPTCHA check is skipped
+ *   ALLOWED_ORIGINS       — optional, extra origins for preview deployments
+ * Bindings:
+ *   RATE_LIMIT            — KV namespace for per-IP limiting (optional)
  */
 
-const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
+import {
+  LIMITS,
+  RESUME_EXTENSIONS,
+  escapeHtml,
+  field,
+  honeypotTripped,
+  json,
+  originAllowed,
+  rateLimit,
+  reject,
+  safeUrl,
+  subjectSafe,
+  validEmail,
+  validateUpload,
+  verifyTurnstile,
+} from "../../server/security.js";
 
 export async function onRequestPost(context) {
   const { request, env } = context;
 
   if (!env.RESEND_API_KEY || !env.HR_TO_EMAIL) {
     console.error("[apply] missing RESEND_API_KEY or HR_TO_EMAIL");
-    return json({ error: "Form isn't set up yet. " }, 500);
+    return json({ error: "Form isn't set up yet." }, 500);
   }
+
+  if (!originAllowed(request, env)) return reject("origin", 403);
 
   let form;
   try {
     form = await request.formData();
   } catch {
-    return json({ error: "Invalid form submission." }, 400);
+    return reject("malformed-formdata", 400, "Invalid form submission.");
   }
 
-  const get = (key) => String(form.get(key) ?? "").trim();
-  const role = get("role");
-  const name = get("name");
-  const email = get("email");
-  const phone = get("phone");
-  const linkedin = get("linkedin");
-  const message = get("message");
+  // Bot checks run before the rate limit so obvious bots don't consume a
+  // legitimate visitor's budget from a shared/NAT'd IP.
+  if (honeypotTripped(form)) {
+    // Answer 200: a bot that sees a rejection retries with the field removed.
+    console.warn("[security] rejected: honeypot (apply)");
+    return json({ ok: true });
+  }
+
+  if ((await verifyTurnstile(form, request, env)) === false) {
+    return reject("turnstile", 403, "Verification failed. Please reload and try again.");
+  }
+
+  const limited = await rateLimit(request, env, { key: "apply", limit: 3, windowSeconds: 600 });
+  if (!limited.ok) {
+    return json({ error: "Too many submissions. Please try again shortly." }, 429);
+  }
+
+  const role = field(form, "role", LIMITS.role);
+  const name = field(form, "name", LIMITS.name);
+  const email = field(form, "email", LIMITS.email);
+  const phone = field(form, "phone", LIMITS.phone);
+  const linkedin = safeUrl(field(form, "linkedin", LIMITS.linkedin));
+  const message = field(form, "message", LIMITS.message);
   const resume = form.get("resume");
 
   if (!name || !email || !phone || !(resume instanceof File) || resume.size === 0) {
-    return json({ error: "Missing required fields." }, 400);
+    return reject("missing-fields", 400, "Missing required fields.");
   }
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
-    return json({ error: "Invalid email address." }, 400);
-  }
-  if (resume.size > MAX_ATTACHMENT_BYTES) {
-    return json({ error: "Attachment too large." }, 400);
+  if (!validEmail(email)) {
+    return reject("invalid-email", 400, "Invalid email address.");
   }
 
-  const attachments = [
-    {
-      filename: resume.name,
-      content: arrayBufferToBase64(await resume.arrayBuffer()),
-    },
-  ];
+  const checked = await validateUpload(resume, RESUME_EXTENSIONS);
+  if (!checked.ok) return reject(checked.tag, 400, checked.message);
+  const attachments = [checked.attachment];
 
   const html = `
     <h2>New job application${role ? ` — ${escapeHtml(role)}` : ""}</h2>
@@ -76,7 +112,9 @@ export async function onRequestPost(context) {
       from: env.CONTACT_FROM_EMAIL || "C&T Website <onboarding@resend.dev>",
       to: [env.HR_TO_EMAIL],
       reply_to: email,
-      subject: role ? `New application: ${role} — ${name}` : `New application from ${name}`,
+      subject: role
+        ? `New application: ${subjectSafe(role)} — ${subjectSafe(name)}`
+        : `New application from ${subjectSafe(name)}`,
       html,
       attachments,
     }),
@@ -88,26 +126,4 @@ export async function onRequestPost(context) {
   }
 
   return json({ ok: true });
-}
-
-function json(data, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { "Content-Type": "application/json" },
-  });
-}
-
-function escapeHtml(s) {
-  const map = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
-  return s.replace(/[&<>"']/g, (c) => map[c]);
-}
-
-function arrayBufferToBase64(buf) {
-  let binary = "";
-  const bytes = new Uint8Array(buf);
-  const chunk = 0x8000;
-  for (let i = 0; i < bytes.length; i += chunk) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
-  }
-  return btoa(binary);
 }

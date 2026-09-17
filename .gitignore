@@ -19,3 +19,20 @@ next-env.d.ts
 *.pdf
 # ...except certificates actually served/linked from the live site
 !public/certifications/*.pdf
+
+# Never let OS/editor metadata reach a deploy: `npm run deploy` publishes the
+# local out/ directory as-is, so anything sitting in public/ ships. .DS_Store
+# in particular enumerates every filename in a directory, including the ones
+# not linked from any page.
+.DS_Store
+**/.DS_Store
+Thumbs.db
+*.swp
+
+# Secrets. .env* is already ignored above; these catch the copies people make
+# while debugging ("just for a second") and then forget about.
+*.env
+.env.*.local
+*.key
+*.p12
+secrets.json

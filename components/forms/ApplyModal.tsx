@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { X, ArrowUpRight, Paperclip, Check } from "lucide-react";
 import { APPLY_EVENT } from "@/lib/apply";
 import { getLenis } from "@/lib/lenis";
+import { Honeypot, Turnstile } from "./FormSecurity";
 
 /**
  * Job-application modal — global, mounted once in the root layout. Opens on the
@@ -16,9 +17,11 @@ import { getLenis } from "@/lib/lenis";
  */
 const ENDPOINT = "/api/apply";
 
-// PDF · Word — the usual résumé formats.
+// PDF · Word — the usual résumé formats. Mirrors RESUME_EXTENSIONS /
+// MAX_UPLOAD_BYTES in server/security.js; the Function re-checks both the
+// extension and the magic bytes, since neither is trustworthy from the client.
 const ACCEPT = ".pdf,.doc,.docx";
-const MAX_BYTES = 25 * 1024 * 1024; // 25 MB
+const MAX_BYTES = 10 * 1024 * 1024; // 10 MB
 
 type Errors = Partial<Record<string, string>>;
 
@@ -36,6 +39,8 @@ export function ApplyModal() {
   const [errors, setErrors] = useState<Errors>({});
   const formRef = useRef<HTMLFormElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  // Each Turnstile token is single-use; reset after a submit or the next one fails.
+  const resetCaptcha = useRef<(() => void) | null>(null);
 
   // Open on the global event; capture the role from the event detail.
   useEffect(() => {
@@ -110,8 +115,10 @@ export function ApplyModal() {
       if (!res.ok) throw new Error("Submission failed");
       form.reset();
       setFile(null);
+      resetCaptcha.current?.();
       setSent(true);
     } catch {
+      resetCaptcha.current?.();
       setErrors({ form: "Something went wrong. Email us directly instead." });
     } finally {
       setSubmitting(false);
@@ -333,12 +340,15 @@ export function ApplyModal() {
                       )}
                     </button>
                     <p className="mt-1.5 text-[0.7rem] text-ink-dim/80">
-                      PDF or Word · max 25 MB.
+                      PDF or Word · max 10 MB.
                     </p>
                     {errors.file && (
                       <p className="mt-1.5 text-xs text-red-600">{errors.file}</p>
                     )}
                   </div>
+
+                  <Honeypot />
+                  <Turnstile onReady={(reset) => (resetCaptcha.current = reset)} />
 
                   {errors.form && (
                     <p className="text-sm text-red-600">{errors.form}</p>

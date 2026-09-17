@@ -1,5 +1,76 @@
 # Cloudflare Pages response headers.
 #
+# Two unrelated jobs live in this file: security headers for every response
+# (first block) and cache tuning for the division hero frames (last block).
+
+# ---------------------------------------------------------------------------
+# Security headers — applied to every response.
+#
+# Before this block the site shipped only Cloudflare's defaults
+# (x-content-type-options, referrer-policy). There was no CSP, no framing
+# protection and no HSTS, so clickjacking worked and a first visit over http://
+# was downgradeable. These are the headers an external tester checks first.
+# ---------------------------------------------------------------------------
+/*
+  # Clickjacking. frame-ancestors is the modern control and covers every
+  # browser we support; X-Frame-Options stays for scanners and old clients.
+  X-Frame-Options: DENY
+
+  # Forces HTTPS for a year after the first visit, closing the downgrade window
+  # on http:// links, typed addresses and QR codes.
+  #
+  # NOT set: includeSubDomains / preload. Both are deliberate. includeSubDomains
+  # would force HTTPS on every *.candtengineers.com host — including any mail,
+  # staging or vendor subdomain that is not on Cloudflare — and there is no way
+  # to undo that for visitors who already cached the policy. Add it (and only
+  # then consider preload) once every subdomain is confirmed HTTPS-only.
+  Strict-Transport-Security: max-age=31536000
+
+  # Content Security Policy.
+  #
+  # 'unsafe-inline' in script-src is forced, not sloppy: this is a static
+  # export (next.config.ts → output: "export"), so there is no server to mint a
+  # per-request nonce, and Next.js hydration inlines self.__next_f.push(...)
+  # into every page. The policy still earns its keep — object-src 'none',
+  # base-uri 'self' and form-action 'self' block the injection payloads that
+  # matter most here, and the origin allowlists mean injected script cannot
+  # exfiltrate to an attacker-controlled host.
+  #
+  # Origins, and why each is present:
+  #   googletagmanager / google-analytics  — components/analytics/GoogleAnalytics.tsx
+  #   challenges.cloudflare.com            — Turnstile on the two public forms
+  #   cdn.sanity.io                        — CMS-hosted imagery
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://cdn.sanity.io https://www.googletagmanager.com https://www.google-analytics.com; font-src 'self' data:; media-src 'self'; connect-src 'self' https://cdn.sanity.io https://*.api.sanity.io https://www.googletagmanager.com https://www.google-analytics.com https://*.analytics.google.com; frame-src https://challenges.cloudflare.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+
+  # Stops MIME sniffing turning an uploaded/served asset into executable script.
+  X-Content-Type-Options: nosniff
+
+  # Send the full URL same-origin, origin only cross-origin: keeps deep-link
+  # paths out of third-party referer logs.
+  Referrer-Policy: strict-origin-when-cross-origin
+
+  # Nothing on this site uses these APIs, so deny them outright — an injected
+  # script then cannot reach them either.
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=(), interest-cohort=()
+
+  # Severs window.opener between this site and anything it opens or is opened
+  # by, which is what closes cross-origin tab-nabbing at the browser level.
+  Cross-Origin-Opener-Policy: same-origin
+
+  # Other origins may embed our images (clients, press) but not read them
+  # programmatically.
+  Cross-Origin-Resource-Policy: cross-origin
+
+# Form endpoints set their own headers in server/security.js (no-store, and
+# deliberately no Access-Control-Allow-Origin). Restated here so a Pages-level
+# default can never cache a submission response at the edge.
+/api/*
+  Cache-Control: no-store, no-cache, must-revalidate
+  X-Robots-Tag: noindex, nofollow
+
+# ---------------------------------------------------------------------------
+# Cache tuning (unchanged).
+#
 # The dev server (and Cloudflare Pages' own default for files under
 # public/) serves everything with `Cache-Control: public, max-age=0` —
 # every request, even a byte-identical repeat, pays a full round-trip
@@ -15,5 +86,6 @@
 # video for a year after a swap. A day bounds that staleness while still
 # killing the "revalidate every single navigation" cost for same-day
 # repeat visits, which is the case this is actually fixing.
+# ---------------------------------------------------------------------------
 /division-frames/*
   Cache-Control: public, max-age=86400
