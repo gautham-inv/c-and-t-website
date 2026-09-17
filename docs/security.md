@@ -8,7 +8,7 @@ there is no application server. Everything an attacker can reach is one of:
 3. the hosted Sanity Studio (`ct-consulting-engineers.sanity.studio`), which is
    outside this repo and protected by Sanity's own authentication
 
-The controls in this repo are done. **Three steps are still outstanding and must
+The controls in this repo are done. **Four steps are still outstanding and must
 be done in the Cloudflare dashboard** — until they are, the forms fall back to
 weaker protection (the code degrades gracefully, it does not break).
 
@@ -20,7 +20,9 @@ Without this the CAPTCHA check is skipped and logged as a warning.
 
 1. Cloudflare dashboard → **Turnstile** → **Add widget**
    - Name: `candtengineers-forms`
-   - Hostnames: `www.candtengineers.com`, `candtengineers.com`, `c-and-t.pages.dev`
+   - Hostnames: `www.candtengineers.com`, `candtengineers.com` only. Do not add
+     `c-and-t.pages.dev` — preview hosts are refused outright by `hostAllowed()`
+     (step 4), so a widget there would be pointless.
    - Widget mode: **Managed**
 2. Copy the **site key** and **secret key**.
 3. Pages project `c-and-t` → **Settings → Environment variables → Production**:
