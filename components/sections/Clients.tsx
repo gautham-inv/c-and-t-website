@@ -7,30 +7,30 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 gsap.registerPlugin(ScrollTrigger);
 
-type Client = { name: string; logo: string; h: number; url: string };
+type Client = { name: string; logo: string; h: number };
 
 // Client → logo asset in /public/clients. `h` is the rendered logo height (px),
 // tuned PER LOGO for equal optical weight: wide wordmarks stay short, compact /
 // square marks get more height so they don't read as tiny. (OSCO and ACCEL have
 // no logo file yet, so they are omitted until artwork is supplied.)
 const CLIENTS: Client[] = [
-  { name: "NEOM", logo: "/clients/neom.png", h: 52, url: "https://www.neom.com" },
-  { name: "AECOM", logo: "/clients/aecom.png", h: 32, url: "https://aecom.com" },
-  { name: "Voltas", logo: "/clients/voltas.png", h: 32, url: "https://www.voltas.in" },
-  { name: "Artelia", logo: "/clients/artelia.png", h: 42, url: "https://www.arteliagroup.com" },
-  { name: "EIDC", logo: "/clients/eidc.webp", h: 58, url: "https://www.eidcoman.com" },
-  { name: "Petrofac", logo: "/clients/petrofaclogo.png", h: 46, url: "https://www.petrofac.com" },
-  { name: "Technip", logo: "/clients/technip.webp", h: 50, url: "https://www.ten.com/en" },
-  { name: "Qatar Energy", logo: "/clients/qatarenergy.webp", h: 56, url: "https://www.qatarenergy.qa" },
-  { name: "L&T", logo: "/clients/l&t.png", h: 54, url: "https://www.larsentoubro.com" },
-  { name: "Centre for Management Development (Government of Kerala)", logo: "/clients/cmd.png", h: 56, url: "https://cmd.kerala.gov.in" },
-  { name: "ADNOC", logo: "/clients/adnoc.png", h: 42, url: "https://www.adnoc.ae" },
-  { name: "AHI Carrier", logo: "/clients/ahicarrier.png", h: 50, url: "https://www.ahi-carrier.com" },
-  { name: "Dry Docks World", logo: "/clients/drydocksworld.webp", h: 44, url: "https://www.drydocks.gov.ae" },
-  { name: "Aries", logo: "/clients/ariesglobal.webp", h: 44, url: "https://www.ariesmar.com" },
-  { name: "Marinor", logo: "/clients/marinor.webp", h: 38, url: "https://www.marinor.co.in" },
-  { name: "Zero One", logo: "/clients/zerone.png", h: 32, url: "https://www.zeroone.ie" },
-  { name: "Calinova", logo: "/clients/calinova.png", h: 36, url: "https://www.calinova.ai" },
+  { name: "NEOM", logo: "/clients/neom.png", h: 52 },
+  { name: "AECOM", logo: "/clients/aecom.png", h: 32 },
+  { name: "Voltas", logo: "/clients/voltas.png", h: 32 },
+  { name: "Artelia", logo: "/clients/artelia.png", h: 42 },
+  { name: "EIDC", logo: "/clients/eidc.webp", h: 58 },
+  { name: "Petrofac", logo: "/clients/petrofaclogo.png", h: 46 },
+  { name: "Technip", logo: "/clients/technip.webp", h: 50 },
+  { name: "Qatar Energy", logo: "/clients/qatarenergy.webp", h: 56 },
+  { name: "L&T", logo: "/clients/l&t.png", h: 54 },
+  { name: "Centre for Management Development (Government of Kerala)", logo: "/clients/cmd.png", h: 56 },
+  { name: "ADNOC", logo: "/clients/adnoc.png", h: 42 },
+  { name: "AHI Carrier", logo: "/clients/ahicarrier.png", h: 50 },
+  { name: "Dry Docks World", logo: "/clients/drydocksworld.webp", h: 44 },
+  { name: "Aries", logo: "/clients/ariesglobal.webp", h: 44 },
+  { name: "Marinor", logo: "/clients/marinor.webp", h: 38 },
+  { name: "Zero One", logo: "/clients/zerone.png", h: 32 },
+  { name: "Calinova", logo: "/clients/calinova.png", h: 36 },
 ];
 
 // Distribute round-robin into three columns (6 / 6 / 6).
@@ -44,16 +44,10 @@ const MASK =
 
 // Static, non-animated logo wall for small screens — three scrolling columns
 // read as cluttered/cramped on narrow widths, so mobile gets one still grid
-// instead (each logo shown once, properly focusable, no duplication).
+// instead (each logo shown once, no duplication).
 function LogoGridItem({ client }: { client: Client }) {
   return (
-    <a
-      href={client.url}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={client.name}
-      className="flex h-16 items-center justify-center px-2"
-    >
+    <div className="flex h-16 items-center justify-center px-2">
       <img
         src={client.logo}
         alt={client.name}
@@ -61,7 +55,7 @@ function LogoGridItem({ client }: { client: Client }) {
         style={{ height: Math.round(client.h * 0.7) }}
         className="w-auto max-w-full object-contain opacity-80 brightness-0 invert"
       />
-    </a>
+    </div>
   );
 }
 
@@ -83,21 +77,13 @@ function TickerColumn({ items, duration }: { items: Client[]; duration: string }
             key={`${client.name}-${i}`}
             className="flex h-24 items-center justify-center px-3 md:px-4"
           >
-            <a
-              href={client.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={client.name}
-              tabIndex={-1}
-            >
-              <img
-                src={client.logo}
-                alt={client.name}
-                loading="lazy"
-                style={{ height: client.h }}
-                className="w-auto max-w-full object-contain opacity-80 brightness-0 invert transition-opacity duration-300 hover:opacity-100"
-              />
-            </a>
+            <img
+              src={client.logo}
+              alt={client.name}
+              loading="lazy"
+              style={{ height: client.h }}
+              className="w-auto max-w-full object-contain opacity-80 brightness-0 invert"
+            />
           </div>
         ))}
       </div>
