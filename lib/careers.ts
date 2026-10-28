@@ -261,6 +261,33 @@ export const OPENINGS: Opening[] = [
     niceToHave: ["Middle East project experience (preferred)."],
   },
   {
+    slug: "senior-structural-engineer",
+    title: "Senior Structural Engineer",
+    team: "Buildings & Infrastructure",
+    location: "Kerala, India · Middle East · Europe",
+    type: "Full-time",
+    experience: "10+ years",
+    summary:
+      "Deliver structural analysis, design and complete engineering deliverables for building and infrastructure projects across India, the Middle East and Europe.",
+    about:
+      "Join our engineering team to deliver comprehensive structural engineering solutions for diverse building and infrastructure projects across Kerala, India, the Middle East, and Europe. The role covers structural analysis, design and calculations through to complete drawings, reports and specifications, coordinated with architectural, MEP and BIM teams and compliant with Indian, Middle Eastern and European codes. This is an office-based position.",
+    responsibilities: [
+      "Undertake structural analysis, design, and engineering calculations for building and infrastructure projects.",
+      "Prepare complete structural drawings, design reports, BOQs, technical specifications, and other engineering deliverables as required.",
+      "Ensure compliance with applicable codes, standards, project specifications, and local regulatory requirements.",
+      "Coordinate with architectural, MEP, BIM, and other multidisciplinary teams to deliver coordinated design packages.",
+      "Review drawings, technical submissions, and design deliverables to ensure accuracy, quality, and compliance with project requirements.",
+    ],
+    requirements: [
+      "B.E./B.Tech in Civil Engineering, preferably with a specialization in Structural Engineering.",
+      "10+ years of relevant experience in structural engineering design and consultancy.",
+      "Strong expertise in structural analysis, design calculations, detailing, and preparation of complete engineering deliverables.",
+      "Proficiency in relevant structural design software and AutoCAD.",
+      "Knowledge of applicable Indian, Middle Eastern, and European structural design codes and standards.",
+    ],
+    niceToHave: ["BIM/Revit experience."],
+  },
+  {
     slug: "ei-engineer-marine-offshore",
     title: "E&I Engineer (Marine & Offshore)",
     team: "Oil & Gas",
